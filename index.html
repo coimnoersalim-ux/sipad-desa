@@ -683,59 +683,57 @@
         </div>
       </div>
 
-      <!-- Cloud Sync Card (Multi-Device via Supabase) -->
+      <!-- Cloud Sync Card (Multi-Device via Google Spreadsheet) -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
-              <i data-lucide="cloud" class="w-5 h-5"></i>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+              <i data-lucide="sheet" class="w-5 h-5"></i>
             </div>
             <div>
-              <h3 class="text-sm font-bold text-slate-900">Sinkronisasi Cloud Antar-Perangkat (Supabase Gratis)</h3>
-              <p class="text-xs text-slate-500">Hubungkan ke Supabase agar input di HP langsung muncul di Laptop / perangkat lain</p>
+              <h3 class="text-sm font-bold text-slate-900">Sinkronisasi Online ke Google Spreadsheet</h3>
+              <p class="text-xs text-slate-500">Simpan &amp; sinkronkan data otomatis ke Google Sheets agar langsung berubah di semua HP &amp; Laptop</p>
             </div>
           </div>
           <span id="cloudStatusBadge" class="self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Lokal Saja (Belum Terhubung)</span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <label for="inpCloudUrl" class="block text-[11px] font-semibold text-slate-700 mb-1">Supabase Project URL</label>
-            <input id="inpCloudUrl" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co"
-              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900" />
-          </div>
-          <div>
-            <label for="inpCloudKey" class="block text-[11px] font-semibold text-slate-700 mb-1">Supabase Publishable / Anon Key</label>
-            <input id="inpCloudKey" type="password" placeholder="eyJhbGciOiJIUzI1NiIs..."
-              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900" />
-          </div>
+        <div>
+          <label for="inpCloudUrl" class="block text-[11px] font-semibold text-slate-700 mb-1">URL Aplikasi Web Google Apps Script (berakhiran <code class="bg-slate-100 px-1 rounded">/exec</code>)</label>
+          <input id="inpCloudUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <button id="btnCloudSave" type="button"
-            class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition inline-flex items-center gap-1.5">
+            class="px-3.5 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold transition inline-flex items-center gap-1.5">
             <i data-lucide="link" class="w-3.5 h-3.5"></i>
             <span>Simpan &amp; Hubungkan</span>
           </button>
           <button id="btnCloudPush" type="button"
             class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition inline-flex items-center gap-1.5">
             <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
-            <span>Kirim ke Cloud</span>
+            <span>Kirim ke Spreadsheet</span>
           </button>
           <button id="btnCloudPull" type="button"
             class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold transition inline-flex items-center gap-1.5">
             <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
-            <span>Tarik dari Cloud</span>
+            <span>Tarik dari Spreadsheet</span>
           </button>
-          <button id="btnCopySql" type="button"
+          <button id="btnCopyShareLink" type="button"
+            class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition inline-flex items-center gap-1.5">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span>Salin Link untuk HP Lain</span>
+          </button>
+          <button id="btnCopyGas" type="button"
             class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition inline-flex items-center gap-1.5">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-            <span>Salin SQL Tabel Supabase</span>
+            <span>Salin Kode Apps Script</span>
           </button>
         </div>
 
         <p class="text-[11px] text-slate-500 leading-relaxed">
-          Tanpa cloud, data hanya tersimpan di browser perangkat masing-masing (<code class="bg-slate-100 px-1 rounded">localStorage</code>). Setelah Supabase terhubung dengan kredensial yang sama di HP &amp; Laptop, setiap simpan transaksi otomatis tersinkron ke cloud.
+          Setelah terhubung, setiap input/setoran otomatis tersimpan ke Google Spreadsheet (termasuk tab <strong>REKAP_LIVE</strong> yang bisa dibuka langsung di Google Sheets). Gunakan tombol <strong>Salin Link untuk HP Lain</strong> agar perangkat lain langsung terhubung tanpa perlu menempel URL lagi.
         </p>
       </div>
     </section>
@@ -1121,7 +1119,7 @@
           archivedYears: state.archivedYears
         }));
       } catch (e) { /* ignore quota/sandbox errors */ }
-      if (cloudCfg && cloudCfg.url && cloudCfg.key) {
+      if (cloudCfg && cloudCfg.url) {
         clearTimeout(cloudPushTimer);
         cloudPushTimer = setTimeout(() => cloudPush(true), 1200);
       }
@@ -2067,13 +2065,25 @@
       showToast(`CSV KP. ${d.nama} (${state.activeYear}) berhasil diunduh!`);
     }
 
-    // ===== OPTIONAL CLOUD SYNC (SUPABASE) =====
-    const CLOUD_CFG_KEY = 'sipad_cloud_cfg_v1';
-    let cloudCfg = { url: '', key: '' };
+    // ===== ONLINE SYNC VIA GOOGLE SPREADSHEET (APPS SCRIPT WEB APP) =====
+    const CLOUD_CFG_KEY = 'sipad_gsheet_cfg_v1';
+    const APPS_SCRIPT_CODE = "/**\n * SIPAD Desa \u2014 Backend Sinkronisasi Google Spreadsheet (Google Apps Script)\n * Cara pasang:\n * 1. Buka Google Sheets baru (sheets.new), beri nama misal \"DATABASE SIPAD DESA\".\n * 2. Klik menu: Ekstensi (Extensions) -> Apps Script.\n * 3. Hapus semua kode bawaan, tempel seluruh kode ini, lalu klik Simpan (Ctrl+S).\n * 4. Klik Terapkan (Deploy) -> Deployment baru (New deployment).\n * 5. Pilih jenis: Aplikasi web (Web app).\n *    - Jalankan sebagai (Execute as): Saya (Me)\n *    - Yang memiliki akses (Who has access): Siapa saja (Anyone)\n * 6. Klik Terapkan, izinkan akses, lalu salin \"URL Aplikasi Web\" (akhiran /exec) ke aplikasi SIPAD.\n */\n\nconst DB_SHEET = '_SIPAD_DB';\nconst REKAP_SHEET = 'REKAP_LIVE';\n\nfunction getOrCreateSheet(ss, name) {\n  let sh = ss.getSheetByName(name);\n  if (!sh) sh = ss.insertSheet(name);\n  return sh;\n}\n\nfunction doGet(e) {\n  try {\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const sh = getOrCreateSheet(ss, DB_SHEET);\n    const raw = sh.getRange('A1').getValue();\n    const updatedAt = sh.getRange('B1').getValue() || '';\n    const payload = raw ? JSON.parse(raw) : null;\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: true, payload: payload, updated_at: updatedAt }))\n      .setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))\n      .setMimeType(ContentService.MimeType.JSON);\n  }\n}\n\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents);\n    const payload = body.payload;\n    if (!payload || !payload.years) {\n      throw new Error('Payload data SIPAD tidak valid');\n    }\n\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const dbSh = getOrCreateSheet(ss, DB_SHEET);\n    const now = new Date().toISOString();\n    dbSh.getRange('A1').setValue(JSON.stringify(payload));\n    dbSh.getRange('B1').setValue(now);\n\n    // Perbarui sheet REKAP_LIVE agar bisa dibaca langsung di Google Sheets\n    writeLiveRekap(ss, payload);\n\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: true, updated_at: now }))\n      .setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))\n      .setMimeType(ContentService.MimeType.JSON);\n  }\n}\n\nfunction writeLiveRekap(ss, payload) {\n  const activeYear = String(payload.activeYear || '2026');\n  const dusuns = payload.years[activeYear] || [];\n  const sh = getOrCreateSheet(ss, REKAP_SHEET);\n  sh.clearContents();\n\n  const rows = [\n    ['REKAPITULASI LIVE PADES TAHUN ' + activeYear, '', '', '', '', '', 'Diperbarui:', new Date().toLocaleString('id-ID')],\n    [],\n    ['NO', 'DUSUN / KAMPUNG', 'TARGET PAD', 'PEMASUKAN', 'PENGELUARAN', 'SISA TARGET', 'SISA KAS', 'CAPAIAN (%)']\n  ];\n\n  let gT = 0, gM = 0, gK = 0;\n  dusuns.forEach(function(d, idx) {\n    let t = 0, m = 0, k = 0;\n    (d.items || []).forEach(function(it) {\n      t += Number(it.target) || 0;\n      m += Number(it.pemasukan) || 0;\n      k += Number(it.pengeluaran) || 0;\n    });\n    gT += t; gM += m; gK += k;\n    const pct = t > 0 ? Number(((m / t) * 100).toFixed(1)) : 0;\n    rows.push([idx + 1, d.nama, t, m, k, t - m, m - k, pct]);\n  });\n\n  const gPct = gT > 0 ? Number(((gM / gT) * 100).toFixed(1)) : 0;\n  rows.push(['', 'JUMLAH TOTAL', gT, gM, gK, gT - gM, gM - gK, gPct]);\n\n  sh.getRange(1, 1, rows.length, 8).setValues(rows);\n}\n";
+    let cloudCfg = { url: '' };
     let cloudPushTimer = null;
 
     function loadCloudCfg() {
       try {
+        // Check if opened via shared sync link (?gs=...)
+        const params = new URLSearchParams(window.location.search);
+        const gsParam = params.get('gs');
+        if (gsParam && gsParam.startsWith('https://script.google.com/')) {
+          cloudCfg.url = gsParam.trim();
+          saveCloudCfg();
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+          return;
+        }
         const raw = localStorage.getItem(CLOUD_CFG_KEY);
         if (raw) Object.assign(cloudCfg, JSON.parse(raw));
       } catch (e) {}
@@ -2099,54 +2109,47 @@
     }
 
     async function cloudPush(silent = false) {
-      if (!cloudCfg.url || !cloudCfg.key) {
-        if (!silent) showToast('Isi Supabase URL & Anon Key terlebih dahulu.', 'error');
+      if (!cloudCfg.url) {
+        if (!silent) showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'error');
         return;
       }
       try {
+        updateCloudBadge('Menyimpan ke Sheets...', 'amber');
         state.years[state.activeYear] = state.dusuns;
-        const payload = {
-          id: 'main',
-          payload: { activeYear: state.activeYear, years: state.years, archivedYears: state.archivedYears },
-          updated_at: new Date().toISOString()
+        const bodyObj = {
+          payload: { activeYear: state.activeYear, years: state.years, archivedYears: state.archivedYears }
         };
-        const base = cloudCfg.url.replace(/\/+$/, '');
-        const res = await fetch(`${base}/rest/v1/sipad_store`, {
+        // text/plain avoids CORS preflight on Google Apps Script Web App
+        const res = await fetch(cloudCfg.url, {
           method: 'POST',
-          headers: {
-            'apikey': cloudCfg.key,
-            'Authorization': 'Bearer ' + cloudCfg.key,
-            'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates'
-          },
-          body: JSON.stringify(payload)
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyObj)
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        updateCloudBadge('Tersinkron Cloud', 'emerald');
-        if (!silent) showToast('Data berhasil dikirim ke Cloud Supabase!');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Gagal menyimpan');
+        updateCloudBadge('Tersinkron Google Sheets', 'emerald');
+        if (!silent) showToast('Data berhasil dikirim ke Google Spreadsheet!');
       } catch (err) {
         updateCloudBadge('Gagal Sinkron', 'rose');
-        if (!silent) showToast('Gagal kirim ke Cloud: ' + err.message, 'error');
+        if (!silent) showToast('Gagal kirim ke Spreadsheet: ' + err.message, 'error');
       }
     }
 
     async function cloudPull(silent = false) {
-      if (!cloudCfg.url || !cloudCfg.key) {
-        if (!silent) showToast('Isi Supabase URL & Anon Key terlebih dahulu.', 'error');
+      if (!cloudCfg.url) {
+        if (!silent) showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'error');
         return;
       }
       try {
-        const base = cloudCfg.url.replace(/\/+$/, '');
-        const res = await fetch(`${base}/rest/v1/sipad_store?id=eq.main&select=payload,updated_at`, {
-          headers: {
-            'apikey': cloudCfg.key,
-            'Authorization': 'Bearer ' + cloudCfg.key
-          }
-        });
+        updateCloudBadge('Memuat dari Sheets...', 'amber');
+        const sep = cloudCfg.url.includes('?') ? '&' : '?';
+        const res = await fetch(`${cloudCfg.url}${sep}t=${Date.now()}`);
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows[0] && rows[0].payload && rows[0].payload.years) {
-          const p = rows[0].payload;
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Gagal membaca');
+        if (data.payload && data.payload.years) {
+          const p = data.payload;
           state.years = p.years;
           state.archivedYears = p.archivedYears || {};
           state.activeYear = p.activeYear && p.years[p.activeYear] ? String(p.activeYear) : Object.keys(p.years).sort()[0];
@@ -2154,19 +2157,37 @@
           if (!state.dusuns.some(d => d.id === state.activeDusunId)) {
             state.activeDusunId = state.dusuns[0]?.id || '';
           }
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            activeYear: state.activeYear, years: state.years, archivedYears: state.archivedYears
-          }));
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              activeYear: state.activeYear, years: state.years, archivedYears: state.archivedYears
+            }));
+          } catch (e) {}
           renderAll();
-          updateCloudBadge('Tersinkron Cloud', 'emerald');
-          if (!silent) showToast('Data terbaru berhasil ditarik dari Cloud!');
+          updateCloudBadge('Tersinkron Google Sheets', 'emerald');
+          if (!silent) showToast('Data terbaru berhasil ditarik dari Google Spreadsheet!');
         } else {
-          updateCloudBadge('Cloud Kosong (Siap Kirim)', 'amber');
-          if (!silent) showToast('Tabel cloud masih kosong. Klik "Kirim ke Cloud" untuk unggah awal.', 'info');
+          updateCloudBadge('Sheets Kosong (Siap Kirim)', 'amber');
+          if (!silent) showToast('Spreadsheet masih kosong. Klik "Kirim ke Spreadsheet" untuk unggah awal.', 'info');
         }
       } catch (err) {
         updateCloudBadge('Gagal Koneksi', 'rose');
-        if (!silent) showToast('Gagal tarik dari Cloud: ' + err.message, 'error');
+        if (!silent) showToast('Gagal tarik dari Spreadsheet: ' + err.message, 'error');
+      }
+    }
+
+    function copyTextSafe(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); ta.remove();
+          showToast(successMsg);
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+        showToast(successMsg);
       }
     }
 
@@ -2594,37 +2615,35 @@
       document.getElementById('btnExportCsv').addEventListener('click', exportToCsv);
       document.getElementById('btnExportJson').addEventListener('click', exportToJson);
 
-      // Cloud Sync setup & listeners
+      // Cloud Sync (Google Spreadsheet) setup & listeners
       loadCloudCfg();
       document.getElementById('inpCloudUrl').value = cloudCfg.url || '';
-      document.getElementById('inpCloudKey').value = cloudCfg.key || '';
-      if (cloudCfg.url && cloudCfg.key) {
-        updateCloudBadge('Menyinkronkan...', 'amber');
+      if (cloudCfg.url) {
         cloudPull(true);
       }
       document.getElementById('btnCloudSave').addEventListener('click', async () => {
-        cloudCfg.url = document.getElementById('inpCloudUrl').value.trim();
-        cloudCfg.key = document.getElementById('inpCloudKey').value.trim();
+        const val = document.getElementById('inpCloudUrl').value.trim();
+        cloudCfg.url = val;
         saveCloudCfg();
-        if (!cloudCfg.url || !cloudCfg.key) {
+        if (!val) {
           updateCloudBadge('Lokal Saja (Belum Terhubung)', 'slate');
-          showToast('Koneksi cloud dinonaktifkan.', 'info');
+          showToast('Sinkronisasi Google Spreadsheet dinonaktifkan.', 'info');
           return;
         }
         await cloudPull(false);
       });
       document.getElementById('btnCloudPush').addEventListener('click', () => cloudPush(false));
       document.getElementById('btnCloudPull').addEventListener('click', () => cloudPull(false));
-      document.getElementById('btnCopySql').addEventListener('click', () => {
-        const sql = `create table if not exists sipad_store (id text primary key, payload jsonb not null, updated_at timestamptz default now());\nalter table sipad_store enable row level security;\ncreate policy "sipad_all" on sipad_store for all using (true) with check (true);`;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(sql).then(() => showToast('SQL tabel Supabase disalin!')).catch(() => {});
-        } else {
-          const ta = document.createElement('textarea');
-          ta.value = sql; document.body.appendChild(ta); ta.select();
-          document.execCommand('copy'); ta.remove();
-          showToast('SQL tabel Supabase disalin!');
+      document.getElementById('btnCopyGas').addEventListener('click', () => {
+        copyTextSafe(APPS_SCRIPT_CODE, 'Kode Google Apps Script berhasil disalin!');
+      });
+      document.getElementById('btnCopyShareLink').addEventListener('click', () => {
+        if (!cloudCfg.url) {
+          showToast('Hubungkan URL Google Apps Script terlebih dahulu.', 'error');
+          return;
         }
+        const shareUrl = `${window.location.origin}${window.location.pathname}?gs=${encodeURIComponent(cloudCfg.url)}`;
+        copyTextSafe(shareUrl, 'Link sinkronisasi disalin! Kirim ke HP/Laptop lain via WhatsApp.');
       });
       document.getElementById('inpImportFile').addEventListener('change', (e) => {
         if (e.target.files[0]) handleImportFile(e.target.files[0]);

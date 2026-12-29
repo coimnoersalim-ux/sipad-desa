@@ -1,8 +1,9 @@
-const CACHE_NAME = 'sipad-pwa-v1';
+const CACHE_NAME = 'sipad-pwa-v2';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/favicon.png',
   '/icon-192.png',
   '/icon-512.png'
 ];

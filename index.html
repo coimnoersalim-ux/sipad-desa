@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SIPAD — Aplikasi Input & Rekapitulasi PADes Multi-Tahun</title>
+  <meta name="theme-color" content="#047857" />
+  <meta name="description" content="Aplikasi Input, Rekapitulasi, Arsip Multi-Tahun, dan Cetak F4 PADes Kabupaten Tasikmalaya" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SIPAD Desa" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -167,6 +176,11 @@
                 class="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition inline-flex items-center gap-1">
                 <i data-lucide="archive" class="w-3.5 h-3.5"></i>
                 <span id="lblToggleArchive">Arsipkan</span>
+              </button>
+              <button id="btnInstallPwa" type="button" title="Instal SIPAD ke Layar Utama"
+                class="hidden px-2.5 py-0.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-[11px] font-bold shadow-xs transition inline-flex items-center gap-1">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                <span>Instal Aplikasi</span>
               </button>
             </div>
             <p class="text-xs text-slate-500">Input &amp; Rekapitulasi Pemasukan dan Pengeluaran PADes</p>
@@ -2463,6 +2477,39 @@
       });
 
       renderAll();
+
+      // ===== PWA REGISTRATION & INSTALL PROMPT (Chrome WebAPK / Desktop App) =====
+      let deferredInstallPrompt = null;
+      const btnInstall = document.getElementById('btnInstallPwa');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (btnInstall) btnInstall.classList.remove('hidden');
+      });
+
+      if (btnInstall) {
+        btnInstall.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          if (outcome === 'accepted') {
+            showToast('SIPAD sedang diinstal ke perangkat Anda!');
+            btnInstall.classList.add('hidden');
+          }
+          deferredInstallPrompt = null;
+        });
+      }
+
+      window.addEventListener('appinstalled', () => {
+        if (btnInstall) btnInstall.classList.add('hidden');
+        deferredInstallPrompt = null;
+        showToast('Aplikasi SIPAD berhasil diinstal!');
+      });
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('/sw.js').catch(() => { /* ignore in preview iframes */ });
+      }
     });
   </script>
 </body>

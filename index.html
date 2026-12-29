@@ -2067,13 +2067,12 @@
 
     // ===== ONLINE SYNC VIA GOOGLE SPREADSHEET (APPS SCRIPT WEB APP) =====
     const CLOUD_CFG_KEY = 'sipad_gsheet_cfg_v1';
-    const APPS_SCRIPT_CODE = "/**\n * SIPAD Desa \u2014 Backend Sinkronisasi Google Spreadsheet (Google Apps Script)\n * Cara pasang:\n * 1. Buka Google Sheets baru (sheets.new), beri nama misal \"DATABASE SIPAD DESA\".\n * 2. Klik menu: Ekstensi (Extensions) -> Apps Script.\n * 3. Hapus semua kode bawaan, tempel seluruh kode ini, lalu klik Simpan (Ctrl+S).\n * 4. Klik Terapkan (Deploy) -> Deployment baru (New deployment).\n * 5. Pilih jenis: Aplikasi web (Web app).\n *    - Jalankan sebagai (Execute as): Saya (Me)\n *    - Yang memiliki akses (Who has access): Siapa saja (Anyone)\n * 6. Klik Terapkan, izinkan akses, lalu salin \"URL Aplikasi Web\" (akhiran /exec) ke aplikasi SIPAD.\n */\n\nconst DB_SHEET = '_SIPAD_DB';\nconst REKAP_SHEET = 'REKAP_LIVE';\n\nfunction getOrCreateSheet(ss, name) {\n  let sh = ss.getSheetByName(name);\n  if (!sh) sh = ss.insertSheet(name);\n  return sh;\n}\n\nfunction doGet(e) {\n  try {\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const sh = getOrCreateSheet(ss, DB_SHEET);\n    const raw = sh.getRange('A1').getValue();\n    const updatedAt = sh.getRange('B1').getValue() || '';\n    const payload = raw ? JSON.parse(raw) : null;\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: true, payload: payload, updated_at: updatedAt }))\n      .setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))\n      .setMimeType(ContentService.MimeType.JSON);\n  }\n}\n\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents);\n    const payload = body.payload;\n    if (!payload || !payload.years) {\n      throw new Error('Payload data SIPAD tidak valid');\n    }\n\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const dbSh = getOrCreateSheet(ss, DB_SHEET);\n    const now = new Date().toISOString();\n    dbSh.getRange('A1').setValue(JSON.stringify(payload));\n    dbSh.getRange('B1').setValue(now);\n\n    // Perbarui sheet REKAP_LIVE agar bisa dibaca langsung di Google Sheets\n    writeLiveRekap(ss, payload);\n\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: true, updated_at: now }))\n      .setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))\n      .setMimeType(ContentService.MimeType.JSON);\n  }\n}\n\nfunction writeLiveRekap(ss, payload) {\n  const activeYear = String(payload.activeYear || '2026');\n  const dusuns = payload.years[activeYear] || [];\n  const sh = getOrCreateSheet(ss, REKAP_SHEET);\n  sh.clearContents();\n\n  const rows = [\n    ['REKAPITULASI LIVE PADES TAHUN ' + activeYear, '', '', '', '', '', 'Diperbarui:', new Date().toLocaleString('id-ID')],\n    [],\n    ['NO', 'DUSUN / KAMPUNG', 'TARGET PAD', 'PEMASUKAN', 'PENGELUARAN', 'SISA TARGET', 'SISA KAS', 'CAPAIAN (%)']\n  ];\n\n  let gT = 0, gM = 0, gK = 0;\n  dusuns.forEach(function(d, idx) {\n    let t = 0, m = 0, k = 0;\n    (d.items || []).forEach(function(it) {\n      t += Number(it.target) || 0;\n      m += Number(it.pemasukan) || 0;\n      k += Number(it.pengeluaran) || 0;\n    });\n    gT += t; gM += m; gK += k;\n    const pct = t > 0 ? Number(((m / t) * 100).toFixed(1)) : 0;\n    rows.push([idx + 1, d.nama, t, m, k, t - m, m - k, pct]);\n  });\n\n  const gPct = gT > 0 ? Number(((gM / gT) * 100).toFixed(1)) : 0;\n  rows.push(['', 'JUMLAH TOTAL', gT, gM, gK, gT - gM, gM - gK, gPct]);\n\n  sh.getRange(1, 1, rows.length, 8).setValues(rows);\n}\n";
+    const APPS_SCRIPT_CODE = "/**\n * SIPAD Desa \u2014 Backend Sinkronisasi Google Spreadsheet (v2 \u2014 Anti-Error & Multi-Tahun)\n * Cara pasang / update:\n * 1. Buka Google Sheets Anda -> Ekstensi (Extensions) -> Apps Script.\n * 2. Ganti seluruh kode dengan kode ini -> Simpan (Ctrl+S).\n * 3. WAJIB: Klik Terapkan (Deploy) -> Deployment baru (New deployment).\n *    - Jenis: Aplikasi web (Web app)\n *    - Jalankan sebagai (Execute as): Saya (Me)\n *    - Yang memiliki akses (Who has access): Siapa saja (Anyone)  <-- WAJIB!\n * 4. Salin URL baru yang berakhiran /exec dan tempel di SIPAD -> Ekspor/Impor.\n */\n\nconst DB_SHEET = '_SIPAD_DB';\nconst REKAP_SHEET = 'REKAP_LIVE';\nconst CHUNK_SIZE = 40000; // aman di bawah batas 50.000 karakter/sel Google Sheets\n\nfunction getOrCreateSheet(ss, name) {\n  let sh = ss.getSheetByName(name);\n  if (!sh) sh = ss.insertSheet(name);\n  return sh;\n}\n\nfunction readDbJson(sh) {\n  const lastRow = sh.getLastRow();\n  if (lastRow < 1) return '';\n  const vals = sh.getRange(1, 1, lastRow, 1).getValues();\n  let joined = '';\n  for (let i = 0; i < vals.length; i++) {\n    if (vals[i][0]) joined += String(vals[i][0]);\n  }\n  return joined;\n}\n\nfunction writeDbJson(sh, jsonStr, updatedAt) {\n  sh.clearContents();\n  const chunks = [];\n  for (let i = 0; i < jsonStr.length; i += CHUNK_SIZE) {\n    chunks.push([jsonStr.substring(i, i + CHUNK_SIZE)]);\n  }\n  if (chunks.length > 0) {\n    sh.getRange(1, 1, chunks.length, 1).setValues(chunks);\n  }\n  sh.getRange('B1').setValue(updatedAt);\n}\n\nfunction jsonOut(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction doGet(e) {\n  try {\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const sh = getOrCreateSheet(ss, DB_SHEET);\n    const raw = readDbJson(sh);\n    const updatedAt = sh.getRange('B1').getValue() || '';\n    const payload = raw ? JSON.parse(raw) : null;\n    return jsonOut({ ok: true, payload: payload, updated_at: updatedAt });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\nfunction doPost(e) {\n  try {\n    let rawBody = '';\n    if (e && e.postData && e.postData.contents) {\n      rawBody = e.postData.contents;\n    } else if (e && e.parameter && e.parameter.data) {\n      rawBody = e.parameter.data;\n    }\n    if (!rawBody) throw new Error('Body POST kosong');\n\n    const body = JSON.parse(rawBody);\n    const payload = body.payload || body;\n    if (!payload || !payload.years) {\n      throw new Error('Payload data SIPAD tidak valid');\n    }\n\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const dbSh = getOrCreateSheet(ss, DB_SHEET);\n    const now = body.updated_at || new Date().toISOString();\n    writeDbJson(dbSh, JSON.stringify(payload), now);\n\n    // Perbarui sheet REKAP_LIVE agar bisa dibaca langsung di Google Sheets\n    writeLiveRekap(ss, payload);\n\n    return jsonOut({ ok: true, updated_at: now });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\nfunction writeLiveRekap(ss, payload) {\n  const activeYear = String(payload.activeYear || '2026');\n  const dusuns = payload.years[activeYear] || [];\n  const sh = getOrCreateSheet(ss, REKAP_SHEET);\n  sh.clearContents();\n\n  const rows = [\n    ['REKAPITULASI LIVE PADES TAHUN ' + activeYear, '', '', '', '', '', 'Diperbarui:', new Date().toLocaleString('id-ID')],\n    [],\n    ['NO', 'DUSUN / KAMPUNG', 'TARGET PAD', 'PEMASUKAN', 'PENGELUARAN', 'SISA TARGET', 'SISA KAS', 'CAPAIAN (%)']\n  ];\n\n  let gT = 0, gM = 0, gK = 0;\n  dusuns.forEach(function(d, idx) {\n    let t = 0, m = 0, k = 0;\n    (d.items || []).forEach(function(it) {\n      t += Number(it.target) || 0;\n      m += Number(it.pemasukan) || 0;\n      k += Number(it.pengeluaran) || 0;\n    });\n    gT += t; gM += m; gK += k;\n    const pct = t > 0 ? Number(((m / t) * 100).toFixed(1)) : 0;\n    rows.push([idx + 1, d.nama, t, m, k, t - m, m - k, pct]);\n  });\n\n  const gPct = gT > 0 ? Number(((gM / gT) * 100).toFixed(1)) : 0;\n  rows.push(['', 'JUMLAH TOTAL', gT, gM, gK, gT - gM, gM - gK, gPct]);\n\n  sh.getRange(1, 1, rows.length, 8).setValues(rows);\n}\n";
     let cloudCfg = { url: '' };
     let cloudPushTimer = null;
 
     function loadCloudCfg() {
       try {
-        // Check if opened via shared sync link (?gs=...)
         const params = new URLSearchParams(window.location.search);
         const gsParam = params.get('gs');
         if (gsParam && gsParam.startsWith('https://script.google.com/')) {
@@ -2108,45 +2107,89 @@
       el.className = `self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-bold ${clsMap[tone] || clsMap.slate}`;
     }
 
+    function validateGasUrl(url) {
+      if (!url) return 'Masukkan URL Web App Google Apps Script terlebih dahulu.';
+      if (!url.startsWith('https://script.google.com/')) return 'URL harus diawali https://script.google.com/';
+      if (url.endsWith('/dev')) return 'Jangan pakai URL /dev. Gunakan URL Deployment yang berakhiran /exec.';
+      if (!url.includes('/exec')) return 'Pastikan URL adalah URL Aplikasi Web yang berakhiran /exec.';
+      return null;
+    }
+
     async function cloudPush(silent = false) {
-      if (!cloudCfg.url) {
-        if (!silent) showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'error');
+      const urlErr = validateGasUrl(cloudCfg.url);
+      if (urlErr) {
+        if (!silent) showToast(urlErr, 'error');
         return;
       }
+      state.years[state.activeYear] = state.dusuns;
+      const stamp = new Date().toISOString();
+      const bodyStr = JSON.stringify({
+        updated_at: stamp,
+        payload: { activeYear: state.activeYear, years: state.years, archivedYears: state.archivedYears }
+      });
+
       try {
         updateCloudBadge('Menyimpan ke Sheets...', 'amber');
-        state.years[state.activeYear] = state.dusuns;
-        const bodyObj = {
-          payload: { activeYear: state.activeYear, years: state.years, archivedYears: state.archivedYears }
-        };
-        // text/plain avoids CORS preflight on Google Apps Script Web App
         const res = await fetch(cloudCfg.url, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(bodyObj)
+          body: bodyStr
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
+        const text = await res.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) {
+          throw new Error('Respons bukan JSON (pastikan akses Web App = Siapa saja / Anyone)');
+        }
         if (!data.ok) throw new Error(data.error || 'Gagal menyimpan');
         updateCloudBadge('Tersinkron Google Sheets', 'emerald');
         if (!silent) showToast('Data berhasil dikirim ke Google Spreadsheet!');
-      } catch (err) {
+      } catch (primaryErr) {
+        // Fallback: Google Apps Script 302 redirect sometimes triggers CORS block on POST even when server receives it.
+        // Retry with no-cors POST, then verify via GET.
+        try {
+          await fetch(cloudCfg.url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: bodyStr
+          });
+          await new Promise(r => setTimeout(r, 1500));
+          const sep = cloudCfg.url.includes('?') ? '&' : '?';
+          const verifyRes = await fetch(`${cloudCfg.url}${sep}t=${Date.now()}`, { redirect: 'follow' });
+          const verifyJson = await verifyRes.json();
+          if (verifyJson && verifyJson.ok && verifyJson.updated_at === stamp) {
+            updateCloudBadge('Tersinkron Google Sheets', 'emerald');
+            if (!silent) showToast('Data berhasil dikirim & terverifikasi di Google Spreadsheet!');
+            return;
+          }
+        } catch (fallbackErr) { /* fall through to error display */ }
+
         updateCloudBadge('Gagal Sinkron', 'rose');
-        if (!silent) showToast('Gagal kirim ke Spreadsheet: ' + err.message, 'error');
+        const hint = String(primaryErr.message || '').includes('Failed to fetch')
+          ? 'Gagal terhubung. Pastikan di Apps Script -> Deploy: "Yang memiliki akses" = Siapa saja (Anyone) & URL berakhiran /exec.'
+          : 'Gagal kirim ke Spreadsheet: ' + primaryErr.message;
+        if (!silent) showToast(hint, 'error');
       }
     }
 
     async function cloudPull(silent = false) {
-      if (!cloudCfg.url) {
-        if (!silent) showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'error');
+      const urlErr = validateGasUrl(cloudCfg.url);
+      if (urlErr) {
+        if (!silent) showToast(urlErr, 'error');
         return;
       }
       try {
         updateCloudBadge('Memuat dari Sheets...', 'amber');
         const sep = cloudCfg.url.includes('?') ? '&' : '?';
-        const res = await fetch(`${cloudCfg.url}${sep}t=${Date.now()}`);
+        const res = await fetch(`${cloudCfg.url}${sep}t=${Date.now()}`, { redirect: 'follow' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
+        const text = await res.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) {
+          throw new Error('Respons bukan JSON (pastikan akses Web App = Siapa saja / Anyone)');
+        }
         if (!data.ok) throw new Error(data.error || 'Gagal membaca');
         if (data.payload && data.payload.years) {
           const p = data.payload;
@@ -2167,11 +2210,14 @@
           if (!silent) showToast('Data terbaru berhasil ditarik dari Google Spreadsheet!');
         } else {
           updateCloudBadge('Sheets Kosong (Siap Kirim)', 'amber');
-          if (!silent) showToast('Spreadsheet masih kosong. Klik "Kirim ke Spreadsheet" untuk unggah awal.', 'info');
+          if (!silent) showToast('Spreadsheet terhubung & masih kosong. Klik "Kirim ke Spreadsheet" untuk unggah awal.', 'info');
         }
       } catch (err) {
         updateCloudBadge('Gagal Koneksi', 'rose');
-        if (!silent) showToast('Gagal tarik dari Spreadsheet: ' + err.message, 'error');
+        const hint = String(err.message || '').includes('Failed to fetch')
+          ? 'Gagal terhubung. Pastikan di Apps Script -> Deploy: "Yang memiliki akses" = Siapa saja (Anyone).'
+          : 'Gagal tarik dari Spreadsheet: ' + err.message;
+        if (!silent) showToast(hint, 'error');
       }
     }
 
